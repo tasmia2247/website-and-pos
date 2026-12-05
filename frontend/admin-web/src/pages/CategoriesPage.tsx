@@ -1,0 +1,193 @@
+import { useEffect, useState } from 'react';
+import { api, type AdminCategory, type CategoryInput } from '../lib/api';
+import { useToast } from '../state/ToastContext';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { PlusIcon, CheckIcon, CloseIcon } from '../components/Icons';
+
+export default function CategoriesPage() {
+  const { push } = useToast();
+  const [items, setItems] = useState<AdminCategory[] | null>(null);
+  const [reload, setReload] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState<CategoryInput>({ name_en: '', name_bn: '', slug: '', image_key: '', sort_order: 0 });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<Partial<CategoryInput>>({});
+  const [confirm, setConfirm] = useState<{ open: boolean; onYes: () => void; title: string; msg: string }>({
+    open: false, onYes: () => undefined, title: '', msg: '',
+  });
+
+  useEffect(() => {
+    setItems(null);
+    fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:4000/api/v1'}/admin/categories`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('admin_token')}` },
+    })
+      .then((r) => r.json())
+      .then((b) => setItems(b.data ?? []))
+      .catch(() => setItems([]));
+  }, [reload]);
+
+  async function create() {
+    if (!draft.name_en || draft.name_en.trim().length < 2) {
+      push('Name is required (min 2 chars)', 'err'); return;
+    }
+    try {
+      await api.createCategory({
+        ...draft,
+        slug: draft.slug?.trim() || undefined,
+        image_key: draft.image_key?.trim() || null,
+        sort_order: draft.sort_order ?? undefined,
+      });
+      push('Category created', 'ok');
+      setAdding(false);
+      setDraft({ name_en: '', name_bn: '', slug: '', image_key: '', sort_order: 0 });
+      setReload((n) => n + 1);
+    } catch (e) { push((e as Error).message, 'err'); }
+  }
+
+  function startEdit(c: AdminCategory) {
+    setEditId(c.id);
+    setEditDraft({
+      name_en: c.name_en,
+      name_bn: c.name_bn ?? '',
+      slug: c.slug,
+      image_key: c.image_key ?? '',
+      sort_order: c.sort_order,
+      status: c.status,
+    });
+  }
+
+  async function saveEdit() {
+    if (!editId) return;
+    try {
+      await api.updateCategory(editId, editDraft);
+      push('Category updated', 'ok');
+      setEditId(null); setEditDraft({});
+      setReload((n) => n + 1);
+    } catch (e) { push((e as Error).message, 'err'); }
+  }
+
+  function askDelete(c: AdminCategory) {
+    setConfirm({
+      open: true,
+      title: `Delete "${c.name_en}"?`,
+      msg: 'The category must have no products and no sub-categories, otherwise archive it instead.',
+      onYes: async () => {
+        setConfirm((x) => ({ ...x, open: false }));
+        try {
+          await api.deleteCategory(c.id);
+          push('Category deleted', 'ok');
+          setReload((n) => n + 1);
+        } catch (e) { push((e as Error).message, 'err'); }
+      },
+    });
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h2>Categories</h2>
+          <p>Navigation categories for the storefront.</p>
+        </div>
+        {!adding && (
+          <button className="btn" onClick={() => setAdding(true)}>
+            <PlusIcon /> New category
+          </button>
+        )}
+      </div>
+
+      <div className="table-wrap">
+        {!items && <div className="spinner" />}
+        {items && (
+          <table className="data">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Name (EN)</th>
+                <th>Name (BN)</th>
+                <th>Slug</th>
+                <th className="num">Order</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {adding && (
+                <tr style={{ background: '#fafaf7' }}>
+                  <td>
+                    <input style={{ width: 90, padding: 6, fontSize: 11 }} placeholder="Image URL" value={draft.image_key ?? ''}
+                      onChange={(e) => setDraft({ ...draft, image_key: e.target.value })} />
+                  </td>
+                  <td><input style={{ width: '100%', padding: 6 }} value={draft.name_en} onChange={(e) => setDraft({ ...draft, name_en: e.target.value })} placeholder="Women" autoFocus /></td>
+                  <td><input style={{ width: '100%', padding: 6 }} value={draft.name_bn ?? ''} onChange={(e) => setDraft({ ...draft, name_bn: e.target.value })} placeholder="নারী" /></td>
+                  <td><input style={{ width: '100%', padding: 6 }} value={draft.slug ?? ''} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} placeholder="auto" /></td>
+                  <td className="num"><input type="number" style={{ width: 60, padding: 6, textAlign: 'right' }} value={draft.sort_order ?? 0} onChange={(e) => setDraft({ ...draft, sort_order: parseInt(e.target.value || '0', 10) })} /></td>
+                  <td><span className="badge ok">ACTIVE</span></td>
+                  <td>
+                    <div className="flex gap-1">
+                      <button className="btn btn-sm" onClick={create}><CheckIcon /></button>
+                      <button className="btn btn-sm btn-ghost" onClick={() => { setAdding(false); setDraft({ name_en: '', name_bn: '', slug: '', image_key: '', sort_order: 0 }); }}><CloseIcon /></button>
+                    </div>
+                  </td>
+                </tr>
+              )}
+              {items.map((c) => {
+                const isEditing = editId === c.id;
+                return (
+                  <tr key={c.id}>
+                    {isEditing ? (
+                      <>
+                        <td><input style={{ width: 90, padding: 6, fontSize: 11 }} value={editDraft.image_key ?? ''} onChange={(e) => setEditDraft({ ...editDraft, image_key: e.target.value })} /></td>
+                        <td><input style={{ width: '100%', padding: 6 }} value={editDraft.name_en ?? ''} onChange={(e) => setEditDraft({ ...editDraft, name_en: e.target.value })} /></td>
+                        <td><input style={{ width: '100%', padding: 6 }} value={editDraft.name_bn ?? ''} onChange={(e) => setEditDraft({ ...editDraft, name_bn: e.target.value })} /></td>
+                        <td><input style={{ width: '100%', padding: 6 }} value={editDraft.slug ?? ''} onChange={(e) => setEditDraft({ ...editDraft, slug: e.target.value })} /></td>
+                        <td className="num"><input type="number" style={{ width: 60, padding: 6, textAlign: 'right' }} value={editDraft.sort_order ?? 0} onChange={(e) => setEditDraft({ ...editDraft, sort_order: parseInt(e.target.value || '0', 10) })} /></td>
+                        <td>
+                          <select value={editDraft.status ?? 'ACTIVE'} onChange={(e) => setEditDraft({ ...editDraft, status: e.target.value as 'ACTIVE' | 'ARCHIVED' })} style={{ padding: 4 }}>
+                            <option value="ACTIVE">Active</option>
+                            <option value="ARCHIVED">Archived</option>
+                          </select>
+                        </td>
+                        <td>
+                          <div className="flex gap-1">
+                            <button className="btn btn-sm" onClick={saveEdit}><CheckIcon /></button>
+                            <button className="btn btn-sm btn-ghost" onClick={() => { setEditId(null); setEditDraft({}); }}><CloseIcon /></button>
+                          </div>
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td>{c.image_key && <img src={c.image_key} className="thumb" alt="" />}</td>
+                        <td style={{ fontWeight: 500 }}>{c.name_en}</td>
+                        <td className="text-muted">{c.name_bn ?? '—'}</td>
+                        <td className="text-mono text-muted">/{c.slug}</td>
+                        <td className="num">{c.sort_order}</td>
+                        <td><span className={`badge ${c.status === 'ACTIVE' ? 'ok' : 'muted'}`}>{c.status}</span></td>
+                        <td>
+                          <div className="flex gap-1">
+                            <button className="btn btn-sm btn-ghost" onClick={() => startEdit(c)}>Edit</button>
+                            <button className="btn btn-sm btn-ghost" style={{ color: 'var(--err)' }} onClick={() => askDelete(c)}>Delete</button>
+                          </div>
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                );
+              })}
+              {items.length === 0 && !adding && (
+                <tr><td colSpan={7} className="empty"><h3>No categories yet</h3></td></tr>
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={confirm.open} title={confirm.title} message={confirm.msg}
+        danger confirmLabel="Delete"
+        onConfirm={confirm.onYes}
+        onCancel={() => setConfirm((c) => ({ ...c, open: false }))}
+      />
+    </>
+  );
+}

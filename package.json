@@ -1,0 +1,23 @@
+{
+  "name": "fashion-commerce",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fashion e-commerce platform (storefront + admin + POS + API) per SRS v2.0",
+  "workspaces": [
+    "frontend/customer-web",
+    "frontend/admin-web",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB,ADMIN -c cyan,magenta,yellow \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend/customer-web\" \"npm run dev --workspace=frontend/admin-web\"",
+    "dev:api": "npm run dev --workspace=backend",
+    "dev:web": "npm run dev --workspace=frontend/customer-web",
+    "dev:admin": "npm run dev --workspace=frontend/admin-web",
+    "build": "npm run build --workspace=backend && npm run build --workspace=frontend/customer-web && npm run build --workspace=frontend/admin-web",
+    "db:migrate": "npm run db:migrate --workspace=backend",
+    "db:seed": "npm run db:seed --workspace=backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
