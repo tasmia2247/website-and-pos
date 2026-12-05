@@ -7,6 +7,18 @@ interface ApiResp<T> {
   details?: unknown;
 }
 
+/** Thrown by the api layer. Carries the HTTP status and any `details` payload. */
+export class ApiError extends Error {
+  status: number;
+  details?: unknown;
+  constructor(message: string, status: number, details?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.details = details;
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -26,7 +38,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       // Tell AuthProvider so React state resets and RequireAuth redirects to /login.
       window.dispatchEvent(new CustomEvent('auth:unauthorized'));
     }
-    throw new Error(msg);
+    throw new ApiError(msg, res.status, (body as unknown as { details?: unknown }).details);
   }
   return body.data;
 }
@@ -128,8 +140,11 @@ export const api = {
     request<{ id: string; slug: string }>('/admin/categories', { method: 'POST', body: JSON.stringify(body) }),
   updateCategory: (id: string, body: Partial<CategoryInput>) =>
     request<{ id: string; changed: boolean }>(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-  deleteCategory: (id: string) =>
-    request<{ id: string; deleted: boolean }>(`/admin/categories/${id}`, { method: 'DELETE' }),
+  deleteCategory: (id: string, opts: { force?: boolean } = {}) =>
+    request<{ id: string; deleted: boolean; detached_products?: number }>(
+      `/admin/categories/${id}${opts.force ? '?force=true' : ''}`,
+      { method: 'DELETE' }
+    ),
 
   listInventory: (p: Record<string, string | number | undefined> = {}) => {
     const qs = new URLSearchParams(

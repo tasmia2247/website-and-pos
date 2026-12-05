@@ -398,15 +398,39 @@ export function updateCategory(id: string, input: Partial<CategoryInput>) {
   return { id, changed: true };
 }
 
-export function deleteCategory(id: string) {
-  const inUse = db.get<{ c: number }>(`SELECT COUNT(*) AS c FROM product_categories WHERE category_id = ?`, [id]);
-  if (inUse && inUse.c > 0) {
-    throw new HttpError(409, 'Category is in use by products. Reassign or archive it instead.');
+export function deleteCategory(id: string, opts: { force?: boolean } = {}) {
+  const exists = db.get<{ id: string }>(`SELECT id FROM categories WHERE id = ?`, [id]);
+  if (!exists) throw new HttpError(404, 'Category not found');
+
+  const inUseCount = db.get<{ c: number }>(`SELECT COUNT(*) AS c FROM product_categories WHERE category_id = ?`, [id])?.c ?? 0;
+  const childCount = db.get<{ c: number }>(`SELECT COUNT(*) AS c FROM categories WHERE parent_id = ?`, [id])?.c ?? 0;
+
+  if (!opts.force) {
+    if (inUseCount > 0) {
+      throw new HttpError(409, `Category is used by ${inUseCount} product(s). Archive it, or pass force=true to detach and delete.`, {
+        code: 'CATEGORY_IN_USE',
+        product_count: inUseCount,
+        child_count: childCount,
+      });
+    }
+    if (childCount > 0) {
+      throw new HttpError(409, `Category has ${childCount} sub-categor${childCount === 1 ? 'y' : 'ies'}. Delete or move them first.`, {
+        code: 'CATEGORY_HAS_CHILDREN',
+        product_count: inUseCount,
+        child_count: childCount,
+      });
+    }
   }
-  const hasChildren = db.get<{ c: number }>(`SELECT COUNT(*) AS c FROM categories WHERE parent_id = ?`, [id]);
-  if (hasChildren && hasChildren.c > 0) {
-    throw new HttpError(409, 'Category has sub-categories. Move or delete them first.');
+
+  // Sub-categories are a schema integrity issue; refuse even with force.
+  if (childCount > 0) {
+    throw new HttpError(409, `Category has ${childCount} sub-categor${childCount === 1 ? 'y' : 'ies'}. Delete or move them first.`);
+  }
+
+  // With force, detach product_categories rows first, then delete the category.
+  if (inUseCount > 0 && opts.force) {
+    db.run(`DELETE FROM product_categories WHERE category_id = ?`, [id]);
   }
   db.run(`DELETE FROM categories WHERE id = ?`, [id]);
-  return { id, deleted: true };
+  return { id, deleted: true, detached_products: opts.force ? inUseCount : 0 };
 }

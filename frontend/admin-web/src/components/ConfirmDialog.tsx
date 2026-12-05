@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 export default function ConfirmDialog({
   open, title, message, confirmLabel = 'Confirm', danger = false,
+  extraLabel, onExtra,
   onConfirm, onCancel,
 }: {
   open: boolean;
@@ -9,6 +10,8 @@ export default function ConfirmDialog({
   message: string;
   confirmLabel?: string;
   danger?: boolean;
+  extraLabel?: string;
+  onExtra?: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -32,9 +35,14 @@ export default function ConfirmDialog({
       }}>
         <h3 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 600 }}>{title}</h3>
         <p style={{ margin: '0 0 20px', color: 'var(--ink-muted)', fontSize: 13 }}>{message}</p>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <button className="btn btn-ghost btn-sm" onClick={onCancel}>Cancel</button>
-          <button className={`btn btn-sm ${danger ? 'btn-danger' : ''}`} onClick={onConfirm} autoFocus>
+          {extraLabel && onExtra && (
+            <button className="btn btn-outline btn-sm" onClick={onExtra} autoFocus>
+              {extraLabel}
+            </button>
+          )}
+          <button className={`btn btn-sm ${danger ? 'btn-danger' : ''}`} onClick={onConfirm} autoFocus={!extraLabel}>
             {confirmLabel}
           </button>
         </div>

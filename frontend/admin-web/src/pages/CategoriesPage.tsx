@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type AdminCategory, type CategoryInput } from '../lib/api';
+import { api, ApiError, type AdminCategory, type CategoryInput } from '../lib/api';
 import { useToast } from '../state/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { PlusIcon, CheckIcon, CloseIcon } from '../components/Icons';
@@ -13,7 +13,10 @@ export default function CategoriesPage() {
   const [draft, setDraft] = useState<CategoryInput>({ name_en: '', name_bn: '', slug: '', image_key: '', sort_order: 0 });
   const [editId, setEditId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<Partial<CategoryInput>>({});
-  const [confirm, setConfirm] = useState<{ open: boolean; onYes: () => void; title: string; msg: string }>({
+  const [confirm, setConfirm] = useState<{
+    open: boolean; onYes: () => void; title: string; msg: string;
+    confirmLabel?: string; extraLabel?: string; onExtra?: () => void;
+  }>({
     open: false, onYes: () => undefined, title: '', msg: '',
   });
 
@@ -67,18 +70,62 @@ export default function CategoriesPage() {
     } catch (e) { push((e as Error).message, 'err'); }
   }
 
+  async function doDelete(c: AdminCategory, force: boolean) {
+    try {
+      const r = await api.deleteCategory(c.id, { force });
+      push(
+        force && r.detached_products
+          ? `Deleted (also removed from ${r.detached_products} product${r.detached_products === 1 ? '' : 's'})`
+          : 'Category deleted',
+        'ok'
+      );
+      setReload((n) => n + 1);
+    } catch (e) {
+      const err = e as ApiError;
+      // If the server told us WHY (CATEGORY_IN_USE), open the richer dialog.
+      const details = (err.details as { code?: string; product_count?: number } | undefined);
+      if (err.status === 409 && details?.code === 'CATEGORY_IN_USE') {
+        openInUseDialog(c, details.product_count ?? 0);
+      } else {
+        push(err.message, 'err');
+      }
+    }
+  }
+
+  async function archive(c: AdminCategory) {
+    try {
+      await api.updateCategory(c.id, { status: 'ARCHIVED' });
+      push('Category archived — hidden from storefront', 'ok');
+      setReload((n) => n + 1);
+    } catch (e) { push((e as Error).message, 'err'); }
+  }
+
+  function openInUseDialog(c: AdminCategory, count: number) {
+    setConfirm({
+      open: true,
+      title: `"${c.name_en}" is used by ${count} product${count === 1 ? '' : 's'}`,
+      msg: `Archiving hides it from the storefront but keeps product links intact (recommended). Force delete removes it from all ${count} product${count === 1 ? '' : 's'} and cannot be undone.`,
+      onYes: async () => {
+        setConfirm((x) => ({ ...x, open: false }));
+        await doDelete(c, true);
+      },
+      confirmLabel: 'Force delete',
+      extraLabel: 'Archive instead',
+      onExtra: async () => {
+        setConfirm((x) => ({ ...x, open: false }));
+        await archive(c);
+      },
+    });
+  }
+
   function askDelete(c: AdminCategory) {
     setConfirm({
       open: true,
       title: `Delete "${c.name_en}"?`,
-      msg: 'The category must have no products and no sub-categories, otherwise archive it instead.',
+      msg: 'If this category is linked to any products or sub-categories, you will get an option to archive or force-delete.',
       onYes: async () => {
         setConfirm((x) => ({ ...x, open: false }));
-        try {
-          await api.deleteCategory(c.id);
-          push('Category deleted', 'ok');
-          setReload((n) => n + 1);
-        } catch (e) { push((e as Error).message, 'err'); }
+        await doDelete(c, false);
       },
     });
   }
@@ -194,7 +241,8 @@ export default function CategoriesPage() {
 
       <ConfirmDialog
         open={confirm.open} title={confirm.title} message={confirm.msg}
-        danger confirmLabel="Delete"
+        danger confirmLabel={confirm.confirmLabel ?? 'Delete'}
+        extraLabel={confirm.extraLabel} onExtra={confirm.onExtra}
         onConfirm={confirm.onYes}
         onCancel={() => setConfirm((c) => ({ ...c, open: false }))}
       />

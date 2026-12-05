@@ -181,7 +181,9 @@ router.post('/categories', requirePermission('categories.manage'), validateBody(
 router.put('/categories/:id', requirePermission('categories.manage'), validateBody(categorySchema.partial()), (req, res) =>
   ok(res, crud.updateCategory(req.params.id, req.body))
 );
-router.delete('/categories/:id', requirePermission('categories.manage'), (req, res) => ok(res, crud.deleteCategory(req.params.id)));
+router.delete('/categories/:id', requirePermission('categories.manage'), (req, res) =>
+  ok(res, crud.deleteCategory(req.params.id, { force: req.query.force === 'true' || req.query.force === '1' }))
+);
 
 // ============ CMS: HERO BANNERS ============
 const bannerSchema = z.object({
