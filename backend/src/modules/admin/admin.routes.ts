@@ -11,6 +11,12 @@ import { ok, created, HttpError } from '../../common/response.js';
 const router = Router();
 router.use(authenticate());
 
+// Accept either an absolute http(s) URL or a relative /uploads/... path (dev storage).
+const imagePath = z.string().refine(
+  (s) => /^(https?:)?\/\//i.test(s) || s.startsWith('/uploads/') || s.startsWith('/'),
+  { message: 'Must be a URL or an uploaded file path' }
+);
+
 // Dashboard
 router.get('/dashboard', (_req, res) => ok(res, svc.dashboard()));
 
@@ -149,7 +155,7 @@ router.post(
   '/products/:productId/images',
   requirePermission('products.edit'),
   validateBody(z.object({
-    url: z.string().url(),
+    url: imagePath,
     alt_en: z.string().optional(),
     alt_bn: z.string().optional(),
     is_primary: z.boolean().optional(),
@@ -185,8 +191,8 @@ const bannerSchema = z.object({
   title_bn: z.string().nullable().optional(),
   subtitle_en: z.string().nullable().optional(),
   subtitle_bn: z.string().nullable().optional(),
-  image_url: z.string().url('image_url must be a valid URL'),
-  mobile_image_url: z.string().url().nullable().optional(),
+  image_url: imagePath,
+  mobile_image_url: imagePath.nullable().optional(),
   cta_label_en: z.string().nullable().optional(),
   cta_label_bn: z.string().nullable().optional(),
   cta_url: z.string().nullable().optional(),

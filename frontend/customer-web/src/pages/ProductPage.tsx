@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, type ProductDetail, type Variant } from '../lib/api';
+import { api, imageUrl, type ProductDetail, type Variant } from '../lib/api';
 import { useAppState } from '../state/AppState';
 import { formatBDT, formatBDTBn } from '../lib/format';
 import { BagIcon, CheckIcon, HeartIcon, ShieldIcon, TruckIcon } from '../components/Icons';
@@ -99,7 +99,7 @@ export default function ProductPage() {
         <div className="pdp">
           <div className="pdp-gallery">
             <div className="pdp-main-img">
-              {product.images[imgIdx] && <img src={product.images[imgIdx].url} alt={t(product.name_en, product.name_bn)} />}
+              {product.images[imgIdx] && <img src={imageUrl(product.images[imgIdx].url)} alt={t(product.name_en, product.name_bn)} />}
             </div>
             {product.images.length > 1 && (
               <div className="pdp-thumbs">
@@ -110,7 +110,7 @@ export default function ProductPage() {
                     onClick={() => setImgIdx(i)}
                     aria-label={`View image ${i + 1}`}
                   >
-                    <img src={img.url} alt="" />
+                    <img src={imageUrl(img.url)} alt="" />
                   </button>
                 ))}
               </div>

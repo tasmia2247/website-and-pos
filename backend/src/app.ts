@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
+import path from 'path';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/error.js';
 import { ok } from './common/response.js';
@@ -13,6 +14,7 @@ import ordersRoutes from './modules/orders/orders.routes.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
+import uploadsRoutes from './modules/uploads/uploads.routes.js';
 
 export function buildApp() {
   const app = express();
@@ -35,6 +37,13 @@ export function buildApp() {
   app.use('/api/v1/orders', checkoutLimiter, ordersRoutes);
   app.use('/api/v1/admin', adminRoutes);
   app.use('/api/v1/users', usersRoutes);
+  app.use('/api/v1/uploads', uploadsRoutes);
+
+  // Serve uploaded files statically (dev; in prod use object storage per SRS).
+  app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads'), {
+    maxAge: '7d',
+    fallthrough: true,
+  }));
 
   app.use(notFound);
   app.use(errorHandler);

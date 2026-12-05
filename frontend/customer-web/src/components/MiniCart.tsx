@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAppState } from '../state/AppState';
 import { formatBDT, formatBDTBn } from '../lib/format';
 import { BagIcon, CloseIcon } from './Icons';
+import { imageUrl } from '../lib/api';
 
 export default function MiniCart() {
   const { cartOpen, closeCart, cart, t, lang, updateCartItem, removeCartItem } = useAppState();
@@ -29,7 +30,7 @@ export default function MiniCart() {
           ) : (
             items.map((it) => (
               <div className="mini-item" key={it.id}>
-                {it.image_url && <img src={it.image_url} alt={it.product_name_en} />}
+                {it.image_url && <img src={imageUrl(it.image_url)} alt={it.product_name_en} />}
                 <div>
                   <Link to={`/product/${it.product_slug}`} onClick={closeCart} className="title">
                     {t(it.product_name_en, it.product_name_bn)}

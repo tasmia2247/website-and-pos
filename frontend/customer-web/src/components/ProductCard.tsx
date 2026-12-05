@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { ProductListItem } from '../lib/api';
+import { imageUrl, type ProductListItem } from '../lib/api';
 import { formatBDT, formatBDTBn } from '../lib/format';
 import { useAppState } from '../state/AppState';
 
@@ -18,7 +18,7 @@ export default function ProductCard({ product }: { product: ProductListItem }) {
           </span>}
           {!hasDiscount && isNew && <span className="badge badge-new">{t('NEW', 'নতুন')}</span>}
         </div>
-        {product.image_url && <img src={product.image_url} alt={name} loading="lazy" />}
+        {product.image_url && <img src={imageUrl(product.image_url)} alt={name} loading="lazy" />}
         <div className="quick">{t('Quick View', 'দ্রুত দেখুন')}</div>
       </div>
       {product.category_slug && <div className="cat">{product.category_slug.replace('-', ' ')}</div>}

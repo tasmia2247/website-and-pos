@@ -1,4 +1,13 @@
 const API_BASE = (import.meta.env.VITE_API_BASE as string) || 'http://localhost:4000/api/v1';
+const FILE_ORIGIN = API_BASE.replace(/\/api\/v1\/?$/, '');
+
+/** Resolve a stored image reference to a loadable URL. Supports absolute URLs and /uploads paths. */
+export function imageUrl(src: string | null | undefined): string {
+  if (!src) return '';
+  if (/^(https?:)?\/\//i.test(src)) return src;
+  if (src.startsWith('/uploads/') || src.startsWith('/')) return FILE_ORIGIN + src;
+  return src;
+}
 
 function getSessionId(): string {
   let id = localStorage.getItem('sid');

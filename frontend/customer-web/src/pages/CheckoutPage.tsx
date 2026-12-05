@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../lib/api';
+import { api, imageUrl } from '../lib/api';
 import { useAppState } from '../state/AppState';
 import { formatBDT, formatBDTBn } from '../lib/format';
 import { WhatsappIcon, TruckIcon } from '../components/Icons';
@@ -158,7 +158,7 @@ export default function CheckoutPage() {
           <div style={{ maxHeight: 280, overflowY: 'auto', marginBottom: 20 }}>
             {items.map((it) => (
               <div className="mini-item" key={it.id} style={{ paddingLeft: 0, paddingRight: 0 }}>
-                {it.image_url && <img src={it.image_url} alt={it.product_name_en} />}
+                {it.image_url && <img src={imageUrl(it.image_url)} alt={it.product_name_en} />}
                 <div>
                   <div className="title">{t(it.product_name_en, it.product_name_bn)}</div>
                   <div className="variant">{[it.size_value, it.color_value].filter(Boolean).join(' · ')} · {t('Qty', 'সংখ্যা')} {it.quantity}</div>

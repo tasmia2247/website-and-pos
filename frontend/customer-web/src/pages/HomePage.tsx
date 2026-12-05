@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, type HomeData } from '../lib/api';
+import { api, imageUrl, type HomeData } from '../lib/api';
 import { useAppState } from '../state/AppState';
 import ProductCard from '../components/ProductCard';
 import { ArrowRight, LeafIcon, ShieldIcon, TruckIcon, BoxIcon } from '../components/Icons';
@@ -41,9 +41,9 @@ export default function HomePage() {
       {/* ===== HERO ===== */}
       <section className="hero" aria-label="Featured collection">
         {banner && (
-          <div className="hero-bg" style={{ backgroundImage: `url(${banner.image_url})` }} key={banner.id} />
+          <div className="hero-bg" style={{ backgroundImage: `url(${imageUrl(banner.image_url)})` }} key={`bg-${banner.id}`} />
         )}
-        <div className="hero-inner fade-in" key={banner?.id}>
+        <div className="hero-inner fade-in" key={`inner-${banner?.id}`}>
           {banner?.eyebrow_en && (
             <span className="eyebrow">{t(banner.eyebrow_en, banner.eyebrow_bn ?? undefined)}</span>
           )}
@@ -129,7 +129,7 @@ export default function HomePage() {
           <div className="cat-grid">
             {data.categories.map((c) => (
               <Link key={c.id} to={`/shop/${c.slug}`} className="cat-card">
-                {c.image_url && <img src={c.image_url} alt={t(c.name_en, c.name_bn)} loading="lazy" />}
+                {c.image_url && <img src={imageUrl(c.image_url)} alt={t(c.name_en, c.name_bn)} loading="lazy" />}
                 <div className="cat-label">
                   <span className="eyebrow">{t('Shop', 'কিনুন')}</span>
                   <h3>{t(c.name_en, c.name_bn)}</h3>

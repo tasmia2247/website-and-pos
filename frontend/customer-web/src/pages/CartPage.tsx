@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAppState } from '../state/AppState';
 import { formatBDT, formatBDTBn } from '../lib/format';
 import { BagIcon } from '../components/Icons';
+import { imageUrl } from '../lib/api';
 
 export default function CartPage() {
   const { t, lang, cart, updateCartItem, removeCartItem } = useAppState();
@@ -36,7 +37,7 @@ export default function CartPage() {
           </div>
           {items.map((it) => (
             <div className="cart-item" key={it.id}>
-              {it.image_url && <img src={it.image_url} alt={it.product_name_en} />}
+              {it.image_url && <img src={imageUrl(it.image_url)} alt={it.product_name_en} />}
               <div className="item-info">
                 <h4>
                   <Link to={`/product/${it.product_slug}`}>{t(it.product_name_en, it.product_name_bn)}</Link>

@@ -3,6 +3,7 @@ import { api, type HeroBanner, type HeroBannerInput } from '../lib/api';
 import { useToast } from '../state/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { PlusIcon, CheckIcon, CloseIcon } from '../components/Icons';
+import ImageUpload, { resolveImageUrl } from '../components/ImageUpload';
 
 const MAX = 4;
 
@@ -214,16 +215,22 @@ function SlideForm({
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 24 }}>
       <div style={{ display: 'grid', gap: 14 }}>
         <SectionTitle>Background image</SectionTitle>
-        <label className="field">
-          <span>Desktop image URL (required)</span>
-          <input value={draft.image_url ?? ''} onChange={(e) => set('image_url', e.target.value)}
-            placeholder="https://images.unsplash.com/..." />
-        </label>
-        <label className="field">
-          <span>Mobile image URL (optional)</span>
-          <input value={draft.mobile_image_url ?? ''} onChange={(e) => set('mobile_image_url', e.target.value)}
-            placeholder="https://..." />
-        </label>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
+          <ImageUpload
+            label="Desktop background (required)"
+            value={draft.image_url}
+            onChange={(u) => set('image_url', u ?? '')}
+            aspect="16/9"
+            hint="Recommended at least 1600×900, JPG or WebP."
+          />
+          <ImageUpload
+            label="Mobile background (optional)"
+            value={draft.mobile_image_url}
+            onChange={(u) => set('mobile_image_url', u)}
+            aspect="3/4"
+            hint="Tall crop for phones. Falls back to desktop if blank."
+          />
+        </div>
 
         <SectionTitle>Text</SectionTitle>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -331,7 +338,7 @@ function SlideForm({
         <div style={{
           position: 'relative', borderRadius: 8, overflow: 'hidden',
           aspectRatio: '3/4', background: '#d5cdbe',
-          backgroundImage: draft.image_url ? `url(${draft.image_url})` : undefined,
+          backgroundImage: draft.image_url ? `url(${resolveImageUrl(draft.image_url)})` : undefined,
           backgroundSize: 'cover', backgroundPosition: 'center',
           boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
         }}>

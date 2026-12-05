@@ -9,6 +9,7 @@ build/
 Thumbs.db
 coverage/
 backend/data/
+backend/uploads/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

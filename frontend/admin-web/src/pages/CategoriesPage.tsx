@@ -3,6 +3,7 @@ import { api, type AdminCategory, type CategoryInput } from '../lib/api';
 import { useToast } from '../state/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { PlusIcon, CheckIcon, CloseIcon } from '../components/Icons';
+import ImageUpload, { resolveImageUrl } from '../components/ImageUpload';
 
 export default function CategoriesPage() {
   const { push } = useToast();
@@ -114,9 +115,12 @@ export default function CategoriesPage() {
             <tbody>
               {adding && (
                 <tr style={{ background: '#fafaf7' }}>
-                  <td>
-                    <input style={{ width: 90, padding: 6, fontSize: 11 }} placeholder="Image URL" value={draft.image_key ?? ''}
-                      onChange={(e) => setDraft({ ...draft, image_key: e.target.value })} />
+                  <td style={{ width: 110 }}>
+                    <ImageUpload
+                      value={draft.image_key}
+                      onChange={(u) => setDraft({ ...draft, image_key: u ?? '' })}
+                      height={70}
+                    />
                   </td>
                   <td><input style={{ width: '100%', padding: 6 }} value={draft.name_en} onChange={(e) => setDraft({ ...draft, name_en: e.target.value })} placeholder="Women" autoFocus /></td>
                   <td><input style={{ width: '100%', padding: 6 }} value={draft.name_bn ?? ''} onChange={(e) => setDraft({ ...draft, name_bn: e.target.value })} placeholder="নারী" /></td>
@@ -137,7 +141,13 @@ export default function CategoriesPage() {
                   <tr key={c.id}>
                     {isEditing ? (
                       <>
-                        <td><input style={{ width: 90, padding: 6, fontSize: 11 }} value={editDraft.image_key ?? ''} onChange={(e) => setEditDraft({ ...editDraft, image_key: e.target.value })} /></td>
+                        <td style={{ width: 110 }}>
+                          <ImageUpload
+                            value={editDraft.image_key}
+                            onChange={(u) => setEditDraft({ ...editDraft, image_key: u ?? '' })}
+                            height={70}
+                          />
+                        </td>
                         <td><input style={{ width: '100%', padding: 6 }} value={editDraft.name_en ?? ''} onChange={(e) => setEditDraft({ ...editDraft, name_en: e.target.value })} /></td>
                         <td><input style={{ width: '100%', padding: 6 }} value={editDraft.name_bn ?? ''} onChange={(e) => setEditDraft({ ...editDraft, name_bn: e.target.value })} /></td>
                         <td><input style={{ width: '100%', padding: 6 }} value={editDraft.slug ?? ''} onChange={(e) => setEditDraft({ ...editDraft, slug: e.target.value })} /></td>
@@ -157,7 +167,7 @@ export default function CategoriesPage() {
                       </>
                     ) : (
                       <>
-                        <td>{c.image_key && <img src={c.image_key} className="thumb" alt="" />}</td>
+                        <td>{c.image_key && <img src={resolveImageUrl(c.image_key)} className="thumb" alt="" />}</td>
                         <td style={{ fontWeight: 500 }}>{c.name_en}</td>
                         <td className="text-muted">{c.name_bn ?? '—'}</td>
                         <td className="text-mono text-muted">/{c.slug}</td>

@@ -692,6 +692,38 @@ table.items img { width: 40px; aspect-ratio: 3/4; object-fit: cover; border-radi
 .text-err { color: var(--err); }
 .hidden { display: none; }
 
+/* ===== Image Upload ===== */
+.image-upload { display: grid; gap: 6px; }
+.image-upload-label {
+  font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-bottom: 2px;
+}
+.image-upload-dropzone {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 1.5px dashed var(--line-strong); border-radius: 6px;
+  background: #fafaf7; cursor: pointer; color: var(--ink-soft);
+  padding: 20px; transition: all .15s ease; text-align: center;
+}
+.image-upload-dropzone:hover { border-color: var(--accent); background: #f6efe8; color: var(--accent); }
+.image-upload-dropzone.dragging { border-color: var(--accent); background: #f6efe8; transform: scale(0.99); }
+.image-upload-dropzone.uploading { opacity: 0.7; cursor: wait; pointer-events: none; }
+.image-upload-preview {
+  position: relative; border-radius: 6px; overflow: hidden;
+  background: #efeae0; border: 1px solid var(--line);
+}
+.image-upload-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.image-upload-remove {
+  position: absolute; top: 6px; right: 6px;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(0,0,0,0.6); color: #fff; border: none;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s ease;
+}
+.image-upload-remove:hover { background: rgba(0,0,0,0.85); }
+.image-upload-remove svg { width: 14px; height: 14px; }
+.image-upload-error { font-size: 11px; color: var(--err); }
+.image-upload-hint { font-size: 11px; color: var(--ink-muted); }
+.image-upload-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
 /* ===== Modal (centered) ===== */
 .modal-backdrop {
   position: fixed; inset: 0;

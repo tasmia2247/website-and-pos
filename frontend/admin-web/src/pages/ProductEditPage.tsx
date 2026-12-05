@@ -5,6 +5,7 @@ import { formatBDT, formatDate, statusBadge } from '../lib/format';
 import { useToast } from '../state/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { ChevronLeft, PlusIcon, CloseIcon, CheckIcon } from '../components/Icons';
+import ImageUpload, { resolveImageUrl } from '../components/ImageUpload';
 
 type Mode = 'create' | 'edit';
 
@@ -470,20 +471,21 @@ function VariantsSection({ detail, onChanged }: { detail: ProductDetail; onChang
 // ================== Images Sub-section ==================
 function ImagesSection({ detail, onChanged }: { detail: ProductDetail; onChanged: () => Promise<void> | void }) {
   const { push } = useToast();
-  const [url, setUrl] = useState('');
+  const [pending, setPending] = useState<string | null>(null);
   const [alt, setAlt] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function add() {
-    if (!url) return;
+  async function add(urlToAdd?: string) {
+    const u = urlToAdd ?? pending;
+    if (!u) return;
     setBusy(true);
     try {
       await api.addProductImage(detail.id, {
-        url, alt_en: alt || undefined,
+        url: u, alt_en: alt || undefined,
         is_primary: detail.images.length === 0,
       });
       push('Image added', 'ok');
-      setUrl(''); setAlt('');
+      setPending(null); setAlt('');
       await onChanged();
     } catch (e) {
       push((e as Error).message, 'err');
@@ -507,7 +509,7 @@ function ImagesSection({ detail, onChanged }: { detail: ProductDetail; onChanged
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 12, marginBottom: 20 }}>
           {detail.images.map((img) => (
             <div key={img.id} style={{ position: 'relative' }}>
-              <img src={img.url} alt={img.alt_en ?? ''} style={{ width: '100%', aspectRatio: '3/4', objectFit: 'cover', borderRadius: 4, border: img.is_primary ? '2px solid var(--accent)' : '1px solid var(--line)' }} />
+              <img src={resolveImageUrl(img.url)} alt={img.alt_en ?? ''} style={{ width: '100%', aspectRatio: '3/4', objectFit: 'cover', borderRadius: 4, border: img.is_primary ? '2px solid var(--accent)' : '1px solid var(--line)' }} />
               {img.is_primary ? (
                 <div style={{ position: 'absolute', top: 6, left: 6 }}>
                   <span className="badge ok" style={{ fontSize: 9 }}>PRIMARY</span>
@@ -528,23 +530,26 @@ function ImagesSection({ detail, onChanged }: { detail: ProductDetail; onChanged
             </div>
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr auto', gap: 10 }}>
-          <div className="field" style={{ margin: 0 }}>
-            <label>Image URL</label>
-            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
-          </div>
-          <div className="field" style={{ margin: 0 }}>
-            <label>Alt text</label>
-            <input value={alt} onChange={(e) => setAlt(e.target.value)} />
-          </div>
-          <div style={{ alignSelf: 'end' }}>
-            <button className="btn" onClick={add} disabled={busy || !url}>
-              <PlusIcon /> Add
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'start' }}>
+          <ImageUpload
+            label="Upload or paste URL"
+            value={pending}
+            onChange={(u) => setPending(u)}
+            hint="Drop a photo from your device, or paste a URL."
+            aspect="3/4"
+          />
+          <div style={{ display: 'grid', gap: 10 }}>
+            <label className="field" style={{ margin: 0 }}>
+              <span>Alt text (for screen readers &amp; SEO)</span>
+              <input value={alt} onChange={(e) => setAlt(e.target.value)} placeholder="Model wearing the ivory kameez" />
+            </label>
+            <button className="btn" onClick={() => add()} disabled={busy || !pending}>
+              <PlusIcon /> {busy ? 'Adding…' : 'Add to gallery'}
             </button>
+            <div className="hint" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+              The first image is set as primary automatically.
+            </div>
           </div>
-        </div>
-        <div className="hint" style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 10 }}>
-          Dev build accepts any public image URL. Production uses object-storage uploads per SRS §8.3.
         </div>
       </div>
     </div>
