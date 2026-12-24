@@ -34,7 +34,7 @@ Then open:
 - Storefront → http://localhost:5173
 - API → http://localhost:4000/api/v1/health
 
-Admin login (for later API testing): `admin@fashion.local` / `admin123`.
+The seed script creates an admin account for local testing. Change its password before any real use.
 
 ## Where things live
 
