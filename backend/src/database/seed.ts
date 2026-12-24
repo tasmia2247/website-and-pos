@@ -8,6 +8,13 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// The admin password comes from .env. Checked first: everything below this clears the existing data.
+const adminPassword = process.env.ADMIN_PASSWORD ?? '';
+if (adminPassword.length < 8) {
+  console.error('Set ADMIN_PASSWORD (8 characters or more) in .env, then run the seed again. Nothing was changed.');
+  process.exit(1);
+}
+
 // Ensure schema exists first
 const schema = fs.readFileSync(path.resolve(__dirname, 'schema.sql'), 'utf8');
 db.exec(schema);
@@ -42,7 +49,7 @@ for (const r of roles) {
 }
 
 const adminId = id();
-const adminHash = bcrypt.hashSync('admin123', 10);
+const adminHash = bcrypt.hashSync(adminPassword, 10);
 db.run(
   `INSERT INTO users (id, name, email, mobile, password_hash, status) VALUES (?,?,?,?,?,?)`,
   [adminId, 'Platform Owner', 'admin@fashion.local', '8801700000001', adminHash, 'ACTIVE']
@@ -325,4 +332,4 @@ for (const pg of pages) {
 }
 
 console.log('Seed complete.');
-console.log('Admin login: admin@fashion.local / admin123');
+console.log('Admin login: admin@fashion.local, with ADMIN_PASSWORD from .env');

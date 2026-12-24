@@ -22,6 +22,9 @@ npm install
 npm install --workspace=backend
 npm install --workspace=frontend/customer-web
 
+# in .env (repo root) set the first admin's password, 8 characters or more:
+#   ADMIN_PASSWORD=
+
 # initialize the dev database & seed sample products/banners/pages
 npm run db:seed --workspace=backend
 
@@ -34,7 +37,7 @@ Then open:
 - Storefront → http://localhost:5173
 - API → http://localhost:4000/api/v1/health
 
-The seed script creates an admin account for local testing. Change its password before any real use.
+The seed script creates the first admin account with `ADMIN_PASSWORD` from `.env`. It clears existing data, so never run it on a live database.
 
 ## Where things live
 

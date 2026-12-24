@@ -6,8 +6,8 @@ import { useNavigate } from 'react-router-dom';
 export default function LoginPage() {
   const { login } = useAuth();
   const nav = useNavigate();
-  const [email, setEmail] = useState('admin@fashion.local');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -62,11 +62,6 @@ export default function LoginPage() {
           <button type="submit" className="btn btn-lg btn-block" disabled={busy}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
-
-          <div className="note">
-            <strong>Dev login:</strong><br />
-            admin@fashion.local / admin123
-          </div>
         </form>
       </div>
     </div>
